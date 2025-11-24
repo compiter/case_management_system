@@ -1,0 +1,321 @@
+{% extends 'base.html' %}
+
+{% block title %}System Analytics - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h3><i class="fas fa-chart-bar"></i> System Analytics</h3>
+            
+            <!-- Key Metrics -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-center bg-primary text-white">
+                        <div class="card-body">
+                            <i class="fas fa-briefcase fa-2x mb-2"></i>
+                            <h3>{{ analytics.total_cases }}</h3>
+                            <p class="mb-0">Total Cases</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-success text-white">
+                        <div class="card-body">
+                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                            <h3>{{ analytics.closed_cases }}</h3>
+                            <p class="mb-0">Closed Cases</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-warning text-white">
+                        <div class="card-body">
+                            <i class="fas fa-clock fa-2x mb-2"></i>
+                            <h3>{{ analytics.pending_cases }}</h3>
+                            <p class="mb-0">Pending Cases</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center bg-info text-white">
+                        <div class="card-body">
+                            <i class="fas fa-users fa-2x mb-2"></i>
+                            <h3>{{ analytics.total_users }}</h3>
+                            <p class="mb-0">Total Users</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Case Status Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="caseStatusChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>User Role Distribution</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="userRoleChart" width="400" height="300"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Monthly Trends -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5>Monthly Case Filing Trends</h5>
+                        </div>
+                        <div class="card-body">
+                            <canvas id="monthlyTrendsChart" width="400" height="150"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Metrics -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Case Resolution Time</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Average:</strong> {{ analytics.avg_resolution_time }} days</p>
+                            <p><strong>Fastest:</strong> {{ analytics.min_resolution_time }} days</p>
+                            <p><strong>Slowest:</strong> {{ analytics.max_resolution_time }} days</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Court Efficiency</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Cases per Judge:</strong> {{ analytics.cases_per_judge }}</p>
+                            <p><strong>Hearings this Month:</strong> {{ analytics.monthly_hearings }}</p>
+                            <p><strong>Success Rate:</strong> {{ analytics.success_rate }}%</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Document Management</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Total Documents:</strong> {{ analytics.total_documents }}</p>
+                            <p><strong>Storage Used:</strong> {{ analytics.storage_used }}</p>
+                            <p><strong>Upload Rate:</strong> {{ analytics.upload_rate }}/day</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Top Performing Judges -->
+            <div class="row mb-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Top Performing Judges (Cases Closed)</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Judge</th>
+                                            <th>Cases Closed</th>
+                                            <th>Avg. Time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for judge in analytics.top_judges %}
+                                        <tr>
+                                            <td>{{ judge.name }}</td>
+                                            <td>{{ judge.closed_cases }}</td>
+                                            <td>{{ judge.avg_time }} days</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Case Type Distribution</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Case Type</th>
+                                            <th>Count</th>
+                                            <th>Percentage</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for case_type in analytics.case_types %}
+                                        <tr>
+                                            <td>{{ case_type.type }}</td>
+                                            <td>{{ case_type.count }}</td>
+                                            <td>{{ case_type.percentage }}%</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Recent System Activity</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Time</th>
+                                            <th>Action</th>
+                                            <th>User</th>
+                                            <th>Details</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for activity in analytics.recent_activities %}
+                                        <tr>
+                                            <td>{{ activity.timestamp|date:"M d, H:i" }}</td>
+                                            <td>
+                                                <span class="badge bg-{% if activity.action_type == 'case_filed' %}primary{% elif activity.action_type == 'case_closed' %}success{% elif activity.action_type == 'hearing_scheduled' %}info{% else %}secondary{% endif %}">
+                                                    {{ activity.action|title }}
+                                                </span>
+                                            </td>
+                                            <td>{{ activity.user }}</td>
+                                            <td>{{ activity.details }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Case Status Chart
+const caseStatusCtx = document.getElementById('caseStatusChart').getContext('2d');
+const caseStatusChart = new Chart(caseStatusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ analytics.case_status_labels|safe }},
+        datasets: [{
+            data: {{ analytics.case_status_data|safe }},
+            backgroundColor: [
+                '#007bff',
+                '#28a745',
+                '#ffc107',
+                '#dc3545',
+                '#6c757d'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// User Role Chart
+const userRoleCtx = document.getElementById('userRoleChart').getContext('2d');
+const userRoleChart = new Chart(userRoleCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ analytics.user_role_labels|safe }},
+        datasets: [{
+            data: {{ analytics.user_role_data|safe }},
+            backgroundColor: [
+                '#dc3545',
+                '#17a2b8',
+                '#ffc107',
+                '#28a745',
+                '#6c757d'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Monthly Trends Chart
+const monthlyTrendsCtx = document.getElementById('monthlyTrendsChart').getContext('2d');
+const monthlyTrendsChart = new Chart(monthlyTrendsCtx, {
+    type: 'line',
+    data: {
+        labels: {{ analytics.monthly_labels|safe }},
+        datasets: [{
+            label: 'Cases Filed',
+            data: {{ analytics.monthly_data|safe }},
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

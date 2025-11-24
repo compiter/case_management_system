@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+
+{% block title %}Upload Judgment - {{ case.case_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h3>Upload Judgment for Case: {{ case.case_number }}</h3>
+            <p class="text-muted">{{ case.case_type }} - {{ case.title }}</p>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-gavel"></i> Upload Judgment</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST" enctype="multipart/form-data">
+                                {% csrf_token %}
+                                
+                                <div class="mb-3">
+                                    <label for="judgment_text" class="form-label">Judgment Text</label>
+                                    <textarea class="form-control" id="judgment_text" name="judgment_text" rows="10" required placeholder="Enter the full judgment text here..."></textarea>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="judgment_date" class="form-label">Judgment Date</label>
+                                    <input type="date" class="form-control" id="judgment_date" name="judgment_date" required>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="judgment_type" class="form-label">Judgment Type</label>
+                                    <select class="form-control" id="judgment_type" name="judgment_type" required>
+                                        <option value="">Select Judgment Type</option>
+                                        <option value="final">Final Judgment</option>
+                                        <option value="interim">Interim Order</option>
+                                        <option value="preliminary">Preliminary Judgment</option>
+                                        <option value="default">Default Judgment</option>
+                                        <option value="summary">Summary Judgment</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="outcome" class="form-label">Case Outcome</label>
+                                    <select class="form-control" id="outcome" name="outcome" required>
+                                        <option value="">Select Outcome</option>
+                                        <option value="plaintiff_wins">Plaintiff Wins</option>
+                                        <option value="defendant_wins">Defendant Wins</option>
+                                        <option value="partial">Partial Judgment</option>
+                                        <option value="dismissed">Case Dismissed</option>
+                                        <option value="settlement">Settlement Approved</option>
+                                        <option value="remanded">Remanded to Lower Court</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="judgment_file" class="form-label">Upload Judgment Document (PDF)</label>
+                                    <input type="file" class="form-control" id="judgment_file" name="judgment_file" accept=".pdf">
+                                    <div class="form-text">Optional: Upload a PDF copy of the judgment document</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="damages_awarded" class="form-label">Damages Awarded (if applicable)</label>
+                                    <input type="number" class="form-control" id="damages_awarded" name="damages_awarded" placeholder="0.00" step="0.01">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="court_costs" class="form-label">Court Costs</label>
+                                    <input type="number" class="form-control" id="court_costs" name="court_costs" placeholder="0.00" step="0.01">
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="appeal_period" name="appeal_period">
+                                        <label class="form-check-label" for="appeal_period">
+                                            Subject to appeal period (30 days)
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="remarks" class="form-label">Additional Remarks</label>
+                                    <textarea class="form-control" id="remarks" name="remarks" rows="3" placeholder="Any additional remarks or instructions..."></textarea>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'case_detail' case_id=case.case_id %}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left"></i> Back to Case
+                                    </a>
+                                    <button type="submit" class="btn btn-success">
+                                        <i class="fas fa-upload"></i> Upload Judgment
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Case Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Case Number:</strong> {{ case.case_number }}</p>
+                            <p><strong>Case Type:</strong> {{ case.case_type }}</p>
+                            <p><strong>Filed Date:</strong> {{ case.date_filed|date:"M d, Y" }}</p>
+                            <p><strong>Current Status:</strong> 
+                                <span class="badge bg-warning">{{ case.status|title }}</span>
+                            </p>
+                            <p><strong>Assigned Judge:</strong> {{ case.assigned_judge.full_name|default:"Not assigned" }}</p>
+                            
+                            <hr>
+                            <h6>Parties Involved</h6>
+                            <p><strong>Plaintiff:</strong> {{ case.plaintiff_name }}</p>
+                            <p><strong>Defendant:</strong> {{ case.defendant_name }}</p>
+                            
+                            {% if case.plaintiff_lawyer %}
+                            <hr>
+                            <h6>Legal Representatives</h6>
+                            <p><strong>Plaintiff Lawyer:</strong> {{ case.plaintiff_lawyer.full_name }}</p>
+                            {% if case.defendant_lawyer %}
+                            <p><strong>Defendant Lawyer:</strong> {{ case.defendant_lawyer.full_name }}</p>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6>Judgment Guidelines</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled small">
+                                <li>• Ensure all legal facts are clearly stated</li>
+                                <li>• Reference applicable laws and precedents</li>
+                                <li>• Include reasoning for the decision</li>
+                                <li>• Specify any orders or directives</li>
+                                <li>• Upload PDF copy when available</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

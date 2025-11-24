@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}Update Case Status - {{ case.case_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h3>Update Case Status - {{ case.case_number }}</h3>
+            <p class="text-muted">{{ case.case_type }} - {{ case.title }}</p>
+            
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="fas fa-edit"></i> Update Status</h5>
+                        </div>
+                        <div class="card-body">
+                            <form method="POST">
+                                {% csrf_token %}
+                                
+                                <div class="mb-3">
+                                    <label for="current_status" class="form-label">Current Status</label>
+                                    <input type="text" class="form-control" id="current_status" value="{{ case.status|title }}" readonly>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="status" class="form-label">New Status</label>
+                                    <select class="form-control" id="status" name="status" required>
+                                        <option value="">Select new status...</option>
+                                        <option value="filed" {% if case.status == 'filed' %}selected{% endif %}>Filed</option>
+                                        <option value="under_review" {% if case.status == 'under_review' %}selected{% endif %}>Under Review</option>
+                                        <option value="approved" {% if case.status == 'approved' %}selected{% endif %}>Approved</option>
+                                        <option value="assigned" {% if case.status == 'assigned' %}selected{% endif %}>Assigned</option>
+                                        <option value="hearing_scheduled" {% if case.status == 'hearing_scheduled' %}selected{% endif %}>Hearing Scheduled</option>
+                                        <option value="in_progress" {% if case.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                        <option value="judgment_pending" {% if case.status == 'judgment_pending' %}selected{% endif %}>Judgment Pending</option>
+                                        <option value="closed" {% if case.status == 'closed' %}selected{% endif %}>Closed</option>
+                                        <option value="dismissed" {% if case.status == 'dismissed' %}selected{% endif %}>Dismissed</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label for="remarks" class="form-label">Remarks</label>
+                                    <textarea class="form-control" id="remarks" name="remarks" rows="4" placeholder="Enter remarks for this status change..."></textarea>
+                                    <div class="form-text">Optional: Add any comments or notes about this status change.</div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="notify_parties" name="notify_parties" checked>
+                                        <label class="form-check-label" for="notify_parties">
+                                            Notify all parties about this status change
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'case_detail' case_id=case.case_id %}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left"></i> Back to Case
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save"></i> Update Status
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h6>Case Information</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Case Number:</strong> {{ case.case_number }}</p>
+                            <p><strong>Case Type:</strong> {{ case.case_type|title }}</p>
+                            <p><strong>Filed Date:</strong> {{ case.filed_date|date:"M d, Y" }}</p>
+                            <p><strong>Priority:</strong> 
+                                <span class="badge bg-{% if case.priority == 'urgent' %}danger{% elif case.priority == 'high' %}warning{% else %}success{% endif %}">
+                                    {{ case.priority|title }}
+                                </span>
+                            </p>
+                            <p><strong>Assigned Judge:</strong> {{ case.assigned_judge.full_name|default:"Not assigned" }}</p>
+                            
+                            <hr>
+                            <h6>Parties Involved</h6>
+                            <p><strong>Plaintiff:</strong> {{ case.plaintiff_name }}</p>
+                            <p><strong>Defendant:</strong> {{ case.defendant_name }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6>Status History</h6>
+                        </div>
+                        <div class="card-body">
+                            {% for update in case.status_updates %}
+                            <div class="border-bottom pb-2 mb-2">
+                                <div class="d-flex justify-content-between">
+                                    <strong>{{ update.status|title }}</strong>
+                                    <small class="text-muted">{{ update.updated_at|date:"M d, H:i" }}</small>
+                                </div>
+                                {% if update.remarks %}
+                                <small class="text-muted">{{ update.remarks }}</small>
+                                {% endif %}
+                                <div class="small text-muted">by {{ update.updated_by.full_name }}</div>
+                            </div>
+                            {% empty %}
+                            <p class="text-muted">No status history available</p>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <h6>Status Guidelines</h6>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled small">
+                                <li><strong>Filed:</strong> Case has been filed and awaiting review</li>
+                                <li><strong>Under Review:</strong> Case is being reviewed by admin/clerk</li>
+                                <li><strong>Assigned:</strong> Case has been assigned to a judge</li>
+                                <li><strong>Hearing Scheduled:</strong> Hearing date has been set</li>
+                                <li><strong>In Progress:</strong> Case proceedings are ongoing</li>
+                                <li><strong>Judgment Pending:</strong> Case heard, awaiting judgment</li>
+                                <li><strong>Closed:</strong> Case completed with judgment</li>
+                                <li><strong>Dismissed:</strong> Case dismissed without judgment</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('status').addEventListener('change', function() {
+    const status = this.value;
+    const remarksField = document.getElementById('remarks');
+    
+    // Pre-fill common remarks based on status
+    switch(status) {
+        case 'under_review':
+            remarksField.placeholder = 'Case is being reviewed for completeness and legal validity...';
+            break;
+        case 'assigned':
+            remarksField.placeholder = 'Case has been assigned to a judge for proceedings...';
+            break;
+        case 'hearing_scheduled':
+            remarksField.placeholder = 'Hearing has been scheduled. Parties will be notified...';
+            break;
+        case 'in_progress':
+            remarksField.placeholder = 'Case proceedings are ongoing...';
+            break;
+        case 'judgment_pending':
+            remarksField.placeholder = 'Case has been heard. Judgment is being prepared...';
+            break;
+        case 'closed':
+            remarksField.placeholder = 'Case has been completed with final judgment...';
+            break;
+        case 'dismissed':
+            remarksField.placeholder = 'Case has been dismissed. Reason for dismissal...';
+            break;
+        default:
+            remarksField.placeholder = 'Enter remarks for this status change...';
+    }
+});
+</script>
+{% endblock %}

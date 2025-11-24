@@ -1,0 +1,34 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="content-wrapper">
+    <h2>Verify User</h2>
+    
+    <div class="user-details">
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>Email:</strong> {{ user.email }}</p>
+        <p><strong>Registration Date:</strong> {{ user.date_joined|date }}</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="submit-row">
+            <input type="submit" name="verify" value="Verify User" class="default">
+            <input type="submit" name="reject" value="Reject User" class="deletelink">
+        </div>
+    </form>
+</div>
+
+<style>
+    .content-wrapper {
+        padding: 20px;
+    }
+    .user-details {
+        margin: 20px 0;
+    }
+    .submit-row {
+        margin-top: 20px;
+    }
+</style>
+{% endblock %}

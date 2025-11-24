@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Assign Judge</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f5f7;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            width: 60%;
+            margin: 40px auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        .case-box {
+            background: #eef1f5;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        label {
+            font-size: 15px;
+            font-weight: bold;
+            color: #444;
+        }
+        select, button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 15px;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 17px;
+        }
+        button:hover {
+            background: #1e40af;
+        }
+        .message {
+            padding: 10px;
+            background: #d1fae5;
+            border-left: 4px solid #10b981;
+            color: #065f46;
+            margin-bottom: 15px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <h2>Assign Judge to Case</h2>
+
+    {% if message %}
+        <div class="message">{{ message }}</div>
+    {% endif %}
+
+    <div class="case-box">
+        <p><strong>Case ID:</strong> {{ case.case_id }}</p>
+        <p><strong>Title:</strong> {{ case.title }}</p>
+        <p><strong>Case Type:</strong> {{ case.case_type }}</p>
+        <p><strong>Filed By:</strong> {{ case.filed_by.username }}</p>
+        <p><strong>Status:</strong> {{ case.status }}</p>
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <label for="judge">Select Judge</label>
+        <select name="judge" id="judge" required>
+            <option value="">-- Select Judge --</option>
+            {% for judge in judges %}
+                <option value="{{ judge.id }}">
+                    {{ judge.first_name }} {{ judge.last_name }} ({{ judge.username }})
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">Assign Judge</button>
+    </form>
+
+</div>
+
+</body>
+</html>

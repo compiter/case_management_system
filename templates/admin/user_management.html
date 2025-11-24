@@ -1,0 +1,290 @@
+{% extends 'base.html' %}
+
+{% block title %}User Management - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3><i class="fas fa-users"></i> User Management</h3>
+                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addJudgeModal">
+                    <i class="fas fa-plus"></i> Add Judge
+                </button>
+            </div>
+            
+            <!-- User Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-primary">{{ stats.total_users }}</h4>
+                            <p class="mb-0">Total Users</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-info">{{ stats.judges }}</h4>
+                            <p class="mb-0">Judges</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-warning">{{ stats.lawyers }}</h4>
+                            <p class="mb-0">Lawyers</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-success">{{ stats.clerks }}</h4>
+                            <p class="mb-0">Clerks</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-secondary">{{ stats.litigants }}</h4>
+                            <p class="mb-0">Litigants</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-danger">{{ stats.admins }}</h4>
+                            <p class="mb-0">Admins</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="role_filter" class="form-label">Filter by Role</label>
+                            <select name="role" class="form-control" id="role_filter">
+                                <option value="">All Roles</option>
+                                <option value="admin" {% if request.GET.role == 'admin' %}selected{% endif %}>Admin</option>
+                                <option value="judge" {% if request.GET.role == 'judge' %}selected{% endif %}>Judge</option>
+                                <option value="lawyer" {% if request.GET.role == 'lawyer' %}selected{% endif %}>Lawyer</option>
+                                <option value="clerk" {% if request.GET.role == 'clerk' %}selected{% endif %}>Clerk</option>
+                                <option value="litigant" {% if request.GET.role == 'litigant' %}selected{% endif %}>Litigant</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status_filter" class="form-label">Filter by Status</label>
+                            <select name="status" class="form-control" id="status_filter">
+                                <option value="">All Status</option>
+                                <option value="active" {% if request.GET.status == 'active' %}selected{% endif %}>Active</option>
+                                <option value="pending" {% if request.GET.status == 'pending' %}selected{% endif %}>Pending</option>
+                                <option value="suspended" {% if request.GET.status == 'suspended' %}selected{% endif %}>Suspended</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="search" class="form-label">Search Users</label>
+                            <input type="text" name="search" class="form-control" id="search" placeholder="Search by name, email, or ID" value="{{ request.GET.search }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Filter</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Users Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>All Users ({{ users.count }} found)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Joined</th>
+                                    <th>Last Login</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in users %}
+                                <tr>
+                                    <td>{{ user.user_id }}</td>
+                                    <td>{{ user.full_name }}</td>
+                                    <td>{{ user.email }}</td>
+                                    <td>{{ user.phone_number|default:"-" }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if user.role == 'admin' %}danger{% elif user.role == 'judge' %}info{% elif user.role == 'lawyer' %}warning{% elif user.role == 'clerk' %}success{% else %}secondary{% endif %}">
+                                            {{ user.role|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if user.status == 'active' %}success{% elif user.status == 'pending' %}warning{% else %}danger{% endif %}">
+                                            {{ user.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ user.created_at|date:"M d, Y" }}</td>
+                                    <td>{{ user.last_login|date:"M d, H:i"|default:"-" }}</td>
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="viewUser('{{ user.user_id }}')">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-outline-warning" onclick="editUser('{{ user.user_id }}')">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            {% if user.status == 'active' %}
+                                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="suspendUser('{{ user.user_id }}')">
+                                                <i class="fas fa-ban"></i>
+                                            </button>
+                                            {% else %}
+                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="activateUser('{{ user.user_id }}')">
+                                                <i class="fas fa-check"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted py-4">No users found matching the criteria</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Judge Modal -->
+<div class="modal fade" id="addJudgeModal" tabindex="-1" aria-labelledby="addJudgeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addJudgeModalLabel">Add New Judge</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="addJudgeForm" method="POST" action="{% url 'add_judge' %}">
+                <div class="modal-body">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_full_name" class="form-label">Full Name</label>
+                                <input type="text" class="form-control" id="judge_full_name" name="full_name" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_email" class="form-label">Email</label>
+                                <input type="email" class="form-control" id="judge_email" name="email" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_phone" class="form-label">Phone Number</label>
+                                <input type="tel" class="form-control" id="judge_phone" name="phone_number" required>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_password" class="form-label">Initial Password</label>
+                                <input type="password" class="form-control" id="judge_password" name="password" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_court" class="form-label">Court Assignment</label>
+                                <input type="text" class="form-control" id="judge_court" name="court" placeholder="e.g., District Court, High Court">
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="judge_specialization" class="form-label">Specialization</label>
+                                <input type="text" class="form-control" id="judge_specialization" name="specialization" placeholder="e.g., Civil Law, Criminal Law">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="judge_address" class="form-label">Address</label>
+                        <textarea class="form-control" id="judge_address" name="address" rows="2"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Judge</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewUser(userId) {
+    window.location.href = '/admin/users/' + userId + '/';
+}
+
+function editUser(userId) {
+    window.location.href = '/admin/users/' + userId + '/edit/';
+}
+
+function suspendUser(userId) {
+    if (confirm('Are you sure you want to suspend this user?')) {
+        fetch('/admin/users/' + userId + '/suspend/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Error suspending user');
+            }
+        });
+    }
+}
+
+function activateUser(userId) {
+    if (confirm('Are you sure you want to activate this user?')) {
+        fetch('/admin/users/' + userId + '/activate/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        }).then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Error activating user');
+            }
+        });
+    }
+}
+</script>
+{% endblock %}

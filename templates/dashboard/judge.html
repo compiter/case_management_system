@@ -1,0 +1,503 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-gavel"></i> Judge Dashboard</h2>
+        <div class="btn-group">
+            <button type="button" class="btn btn-outline-primary" onclick="refreshDashboard()">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+            <button type="button" class="btn btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickStatusModal">
+                <i class="fas fa-edit"></i> Quick Update
+            </button>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Assigned Cases</h5>
+                            <h2 id="total-assigned">{{ total_assigned }}</h2>
+                            <small><i class="fas fa-briefcase"></i> Total Active</small>
+                        </div>
+                        <i class="fas fa-folder fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Pending Judgment</h5>
+                            <h2 id="pending-judgment">{{ pending_judgment }}</h2>
+                            <small><i class="fas fa-hourglass-half"></i> Awaiting Decision</small>
+                        </div>
+                        <i class="fas fa-balance-scale fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Upcoming Hearings</h5>
+                            <h2 id="upcoming-hearings">{{ upcoming_hearings|length }}</h2>
+                            <small><i class="fas fa-calendar-check"></i> This Week</small>
+                        </div>
+                        <i class="fas fa-calendar fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="card-title">Closed This Month</h5>
+                            <h2 id="closed-month">{{ closed_this_month }}</h2>
+                            <small><i class="fas fa-check-circle"></i> Completed</small>
+                        </div>
+                        <i class="fas fa-trophy fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt"></i> Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-primary w-100" onclick="showCaseStatusUpdate()">
+                                <i class="fas fa-edit"></i><br>Update Status
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-success w-100" onclick="scheduleHearing()">
+                                <i class="fas fa-calendar-plus"></i><br>Schedule Hearing
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-info w-100" onclick="uploadJudgment()">
+                                <i class="fas fa-gavel"></i><br>Upload Judgment
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-warning w-100" onclick="viewPendingCases()">
+                                <i class="fas fa-clock"></i><br>Pending Cases
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-secondary w-100" onclick="generateReport()">
+                                <i class="fas fa-file-pdf"></i><br>Generate Report
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-outline-dark w-100" onclick="viewAnalytics()">
+                                <i class="fas fa-chart-bar"></i><br>Analytics
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Cases Requiring Action -->
+        <div class="col-md-8 mb-4">
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Cases Requiring Action</h5>
+                    <span class="badge bg-danger" id="action-required-count">{{ cases_requiring_action|length }}</span>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Case ID</th>
+                                    <th>Title</th>
+                                    <th>Status</th>
+                                    <th>Priority</th>
+                                    <th>Days Pending</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="action-cases-tbody">
+                                {% for case in cases_requiring_action %}
+                                <tr>
+                                    <td>
+                                        <a href="{% url 'case_detail' case.case_id %}" class="text-decoration-none">
+                                            {{ case.case_number }}
+                                        </a>
+                                    </td>
+                                    <td>{{ case.title|truncatechars:40 }}</td>
+                                    <td>
+                                        <span class="badge bg-{% if case.status == 'pending' %}warning{% elif case.status == 'in_progress' %}info{% else %}secondary{% endif %}">
+                                            {{ case.status|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if case.priority == 'urgent' %}danger{% elif case.priority == 'high' %}warning{% else %}success{% endif %}">
+                                            {{ case.priority|title }}
+                                        </span>
+                                    </td>
+                                    <td>{{ case.days_pending }} days</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" onclick="quickStatusUpdate('{{ case.case_number }}')">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-success" onclick="addQuickComment('{{ case.case_number }}')">
+                                                <i class="fas fa-comment"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">No cases requiring immediate action</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Upcoming Hearings & Recent Activity -->
+        <div class="col-md-4">
+            <!-- Upcoming Hearings -->
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-calendar-alt"></i> Today's Hearings</h6>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    <div id="todays-hearings">
+                        {% for item in todays_hearings %}
+                        <div class="border-bottom pb-2 mb-2">
+                            <h6 class="mb-1">
+                                <a href="{% url 'case_detail' item.case.case_id %}">{{ item.case.case_number }}</a>
+                            </h6>
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> {{ item.hearing.date|time:"H:i" }}<br>
+                                <i class="fas fa-map-marker-alt"></i> {{ item.hearing.location }}
+                            </small>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">No hearings scheduled for today</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Activity -->
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h6 class="mb-0"><i class="fas fa-history"></i> Recent Activity</h6>
+                </div>
+                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                    <div id="recent-activity">
+                        {% for activity in recent_activities %}
+                        <div class="d-flex align-items-start mb-2">
+                            <div class="flex-shrink-0">
+                                <i class="fas fa-{% if activity.action_type == 'case_updated' %}edit{% elif activity.action_type == 'judgment_uploaded' %}gavel{% elif activity.action_type == 'hearing_scheduled' %}calendar{% else %}info{% endif %} text-muted"></i>
+                            </div>
+                            <div class="flex-grow-1 ms-2">
+                                <div class="small">{{ activity.description }}</div>
+                                <div class="text-muted small">{{ activity.timestamp|timesince }} ago</div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <p class="text-muted">No recent activity</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Case Status Distribution Chart -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6><i class="fas fa-chart-pie"></i> My Cases Status Distribution</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h6><i class="fas fa-chart-line"></i> Monthly Case Progress</h6>
+                </div>
+                <div class="card-body">
+                    <canvas id="progressChart" width="400" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Status Update Modal -->
+<div class="modal fade" id="quickStatusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quick Status Update</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="quickStatusForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="quickCaseSelect" class="form-label">Select Case</label>
+                        <select class="form-control" id="quickCaseSelect" required>
+                            <option value="">Choose a case...</option>
+                            {% for case in assigned_cases %}
+                            <option value="{{ case.case_id }}">{{ case.case_number }} - {{ case.title|truncatechars:30 }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quickStatus" class="form-label">New Status</label>
+                        <select class="form-control" id="quickStatus" required>
+                            <option value="">Select status...</option>
+                            <option value="under_review">Under Review</option>
+                            <option value="hearing_scheduled">Hearing Scheduled</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="judgment_pending">Judgment Pending</option>
+                            <option value="closed">Closed</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="quickRemarks" class="form-label">Remarks</label>
+                        <textarea class="form-control" id="quickRemarks" rows="3" placeholder="Add remarks for this status change..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update Status</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Auto-refresh dashboard every 5 minutes
+setInterval(refreshDashboard, 300000);
+
+// Initialize charts
+document.addEventListener('DOMContentLoaded', function() {
+    initializeCharts();
+    setupQuickStatusForm();
+});
+
+function refreshDashboard() {
+    // Show loading indicator
+    const refreshBtn = document.querySelector('[onclick="refreshDashboard()"]');
+    const originalText = refreshBtn.innerHTML;
+    refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Refreshing...';
+    refreshBtn.disabled = true;
+    
+    // Refresh statistics
+    fetch('/api/judge-stats/')
+        .then(response => response.json())
+        .then(data => {
+            document.getElementById('total-assigned').textContent = data.total_assigned;
+            document.getElementById('pending-judgment').textContent = data.pending_judgment;
+            document.getElementById('upcoming-hearings').textContent = data.upcoming_hearings;
+            document.getElementById('closed-month').textContent = data.closed_month;
+            document.getElementById('action-required-count').textContent = data.action_required;
+        })
+        .catch(error => console.error('Error refreshing stats:', error))
+        .finally(() => {
+            refreshBtn.innerHTML = originalText;
+            refreshBtn.disabled = false;
+        });
+}
+
+function initializeCharts() {
+    // Status Distribution Chart
+    const statusCtx = document.getElementById('statusChart').getContext('2d');
+    new Chart(statusCtx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ status_labels|safe }},
+            datasets: [{
+                data: {{ status_data|safe }},
+                backgroundColor: [
+                    '#007bff', '#28a745', '#ffc107', '#dc3545', '#6c757d'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+    
+    // Progress Chart
+    const progressCtx = document.getElementById('progressChart').getContext('2d');
+    new Chart(progressCtx, {
+        type: 'line',
+        data: {
+            labels: {{ progress_labels|safe }},
+            datasets: [{
+                label: 'Cases Closed',
+                data: {{ progress_data|safe }},
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function setupQuickStatusForm() {
+    document.getElementById('quickStatusForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const caseId = document.getElementById('quickCaseSelect').value;
+        const status = document.getElementById('quickStatus').value;
+        const remarks = document.getElementById('quickRemarks').value;
+        
+        if (!caseId || !status) {
+            alert('Please select a case and status');
+            return;
+        }
+        
+        // Submit status update
+        fetch(`/cases/${caseId}/update-status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: `status=${status}&remarks=${encodeURIComponent(remarks)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Status updated successfully!');
+                location.reload();
+            } else {
+                alert('Error updating status: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating status');
+        });
+    });
+}
+
+function quickStatusUpdate(caseId) {
+    document.getElementById('quickCaseSelect').value = caseId;
+    new bootstrap.Modal(document.getElementById('quickStatusModal')).show();
+}
+
+function addQuickComment(caseId) {
+    const comment = prompt('Enter your comment:');
+    if (comment) {
+        fetch(`/cases/${caseId}/add-comment/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: `comment=${encodeURIComponent(comment)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Comment added successfully!');
+            } else {
+                alert('Error adding comment: ' + data.message);
+            }
+        });
+    }
+}
+
+function showCaseStatusUpdate() {
+    new bootstrap.Modal(document.getElementById('quickStatusModal')).show();
+}
+
+function scheduleHearing() {
+    // Show case selection for scheduling hearing
+    const caseSelect = document.getElementById('quickCaseSelect');
+    if (caseSelect && caseSelect.value) {
+        window.location.href = `/cases/${caseSelect.value}/schedule-hearing/`;
+    } else {
+        const caseId = prompt('Enter Case ID to schedule hearing:');
+        if (caseId) {
+            window.location.href = `/cases/${caseId}/schedule-hearing/`;
+        }
+    }
+}
+
+function uploadJudgment() {
+    // Try to use case selector first, then prompt
+    const caseSelect = document.getElementById('quickCaseSelect');
+    if (caseSelect && caseSelect.value) {
+        window.location.href = `/cases/${caseSelect.value}/upload-judgment/`;
+    } else {
+        const caseId = prompt('Enter Case ID for judgment upload:');
+        if (caseId) {
+            window.location.href = `/cases/${caseId}/upload-judgment/`;
+        }
+    }
+}
+
+function viewPendingCases() {
+    window.location.href = '/cases/?status=pending';
+}
+
+function generateReport() {
+    window.open('/reports/judge-performance/', '_blank');
+}
+
+function viewAnalytics() {
+    window.location.href = '/judge-analytics/';
+}
+</script>
+{% endblock %}

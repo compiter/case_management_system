@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: e-portal-case-management
+    env: python
+    plan: free
+    region: oregon
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn portal_project.wsgi --log-file -
+    envVars:
+      - key: SECRET_KEY
+      - key: MONGODB_URI
+      - key: DEBUG
+      - key: ALLOWED_HOSTS
+      - key: EMAIL_HOST_USER
+      - key: EMAIL_HOST_PASSWORD

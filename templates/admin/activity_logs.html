@@ -1,0 +1,262 @@
+{% extends 'base.html' %}
+
+{% block title %}Activity Logs - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3><i class="fas fa-clipboard-list"></i> Activity Logs</h3>
+                <div class="btn-group">
+                    <button type="button" class="btn btn-outline-primary" onclick="exportLogs()">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" onclick="clearOldLogs()">
+                        <i class="fas fa-trash"></i> Clear Old Logs
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="GET" class="row g-3">
+                        <div class="col-md-2">
+                            <label for="action_filter" class="form-label">Action Type</label>
+                            <select name="action_type" class="form-control" id="action_filter">
+                                <option value="">All Actions</option>
+                                <option value="login" {% if request.GET.action_type == 'login' %}selected{% endif %}>Login</option>
+                                <option value="logout" {% if request.GET.action_type == 'logout' %}selected{% endif %}>Logout</option>
+                                <option value="case_filed" {% if request.GET.action_type == 'case_filed' %}selected{% endif %}>Case Filed</option>
+                                <option value="case_updated" {% if request.GET.action_type == 'case_updated' %}selected{% endif %}>Case Updated</option>
+                                <option value="case_closed" {% if request.GET.action_type == 'case_closed' %}selected{% endif %}>Case Closed</option>
+                                <option value="hearing_scheduled" {% if request.GET.action_type == 'hearing_scheduled' %}selected{% endif %}>Hearing Scheduled</option>
+                                <option value="document_uploaded" {% if request.GET.action_type == 'document_uploaded' %}selected{% endif %}>Document Uploaded</option>
+                                <option value="user_created" {% if request.GET.action_type == 'user_created' %}selected{% endif %}>User Created</option>
+                                <option value="user_updated" {% if request.GET.action_type == 'user_updated' %}selected{% endif %}>User Updated</option>
+                                <option value="judgment_uploaded" {% if request.GET.action_type == 'judgment_uploaded' %}selected{% endif %}>Judgment Uploaded</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="user_filter" class="form-label">User Role</label>
+                            <select name="user_role" class="form-control" id="user_filter">
+                                <option value="">All Roles</option>
+                                <option value="admin" {% if request.GET.user_role == 'admin' %}selected{% endif %}>Admin</option>
+                                <option value="judge" {% if request.GET.user_role == 'judge' %}selected{% endif %}>Judge</option>
+                                <option value="lawyer" {% if request.GET.user_role == 'lawyer' %}selected{% endif %}>Lawyer</option>
+                                <option value="clerk" {% if request.GET.user_role == 'clerk' %}selected{% endif %}>Clerk</option>
+                                <option value="litigant" {% if request.GET.user_role == 'litigant' %}selected{% endif %}>Litigant</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="date_from" class="form-label">Date From</label>
+                            <input type="date" name="date_from" class="form-control" id="date_from" value="{{ request.GET.date_from }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="date_to" class="form-label">Date To</label>
+                            <input type="date" name="date_to" class="form-control" id="date_to" value="{{ request.GET.date_to }}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="search" class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" id="search" placeholder="Search in description or details" value="{{ request.GET.search }}">
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Filter</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Summary Stats -->
+            <div class="row mb-4">
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-primary">{{ stats.total_logs }}</h4>
+                            <p class="mb-0">Total Logs</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-info">{{ stats.today_logs }}</h4>
+                            <p class="mb-0">Today's Activities</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-success">{{ stats.unique_users }}</h4>
+                            <p class="mb-0">Active Users Today</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card text-center">
+                        <div class="card-body">
+                            <h4 class="text-warning">{{ stats.critical_actions }}</h4>
+                            <p class="mb-0">Critical Actions</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Activity Logs Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h5>Activity Logs ({{ logs.count }} entries found)</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Action</th>
+                                    <th>User</th>
+                                    <th>IP Address</th>
+                                    <th>Description</th>
+                                    <th>Details</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for log in logs %}
+                                <tr>
+                                    <td>
+                                        <small>{{ log.timestamp|date:"M d, Y" }}</small><br>
+                                        <small class="text-muted">{{ log.timestamp|time:"H:i:s" }}</small>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-{% if log.action_type == 'login' %}success{% elif log.action_type == 'logout' %}secondary{% elif log.action_type == 'case_filed' %}primary{% elif log.action_type == 'case_closed' %}info{% elif log.action_type == 'error' %}danger{% else %}warning{% endif %}">
+                                            {{ log.action_type|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div>{{ log.user.full_name }}</div>
+                                        <small class="text-muted">{{ log.user.role|title }}</small>
+                                    </td>
+                                    <td>
+                                        <small class="font-monospace">{{ log.ip_address|default:"-" }}</small>
+                                    </td>
+                                    <td>{{ log.description }}</td>
+                                    <td>
+                                        {% if log.details %}
+                                        <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="popover" 
+                                                data-bs-content="{{ log.details }}" data-bs-trigger="hover">
+                                            <i class="fas fa-info-circle"></i>
+                                        </button>
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if log.status == 'success' %}
+                                        <i class="fas fa-check-circle text-success"></i>
+                                        {% elif log.status == 'error' %}
+                                        <i class="fas fa-exclamation-circle text-danger"></i>
+                                        {% elif log.status == 'warning' %}
+                                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                                        {% else %}
+                                        <i class="fas fa-circle text-secondary"></i>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted py-4">
+                                        <i class="fas fa-search fa-2x"></i><br>
+                                        No activity logs found matching the criteria
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    {% if logs.has_other_pages %}
+                    <nav aria-label="Activity logs pagination">
+                        <ul class="pagination justify-content-center">
+                            {% if logs.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ logs.previous_page_number }}&{{ request.GET.urlencode }}">Previous</a>
+                            </li>
+                            {% endif %}
+                            
+                            {% for page_num in logs.paginator.page_range %}
+                            {% if page_num == logs.number %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_num }}</span>
+                            </li>
+                            {% elif page_num > logs.number|add:'-3' and page_num < logs.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_num }}&{{ request.GET.urlencode }}">{{ page_num }}</a>
+                            </li>
+                            {% endif %}
+                            {% endfor %}
+                            
+                            {% if logs.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ logs.next_page_number }}&{{ request.GET.urlencode }}">Next</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Initialize popovers
+document.addEventListener('DOMContentLoaded', function() {
+    var popoverTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]'))
+    var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
+        return new bootstrap.Popover(popoverTriggerEl, {
+            html: true,
+            container: 'body'
+        })
+    })
+});
+
+function exportLogs() {
+    const params = new URLSearchParams(window.location.search);
+    params.append('export', 'csv');
+    window.location.href = '{% url "activity_logs" %}?' + params.toString();
+}
+
+function clearOldLogs() {
+    if (confirm('Are you sure you want to clear logs older than 90 days? This action cannot be undone.')) {
+        fetch('{% url "clear_old_logs" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            }
+        }).then(response => {
+            if (response.ok) {
+                alert('Old logs cleared successfully');
+                location.reload();
+            } else {
+                alert('Error clearing logs');
+            }
+        });
+    }
+}
+
+// Auto-refresh every 30 seconds
+setInterval(function() {
+    if (document.visibilityState === 'visible') {
+        location.reload();
+    }
+}, 30000);
+</script>
+{% endblock %}

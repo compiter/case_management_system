@@ -1,0 +1,267 @@
+{% extends 'base.html' %}
+
+{% block title %}Judge Analytics Dashboard{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-chart-bar"></i> Judge Analytics Dashboard</h2>
+        <a href="{% url 'dashboard' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary">
+                <div class="card-body text-center">
+                    <h3 class="text-primary">{{ analytics_data.cases_today }}</h3>
+                    <p class="text-muted">Cases Today</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info">
+                <div class="card-body text-center">
+                    <h3 class="text-info">{{ analytics_data.cases_this_week }}</h3>
+                    <p class="text-muted">Cases This Week</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success">
+                <div class="card-body text-center">
+                    <h3 class="text-success">{{ analytics_data.cases_this_month }}</h3>
+                    <p class="text-muted">Cases This Month</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning">
+                <div class="card-body text-center">
+                    <h3 class="text-warning">{{ active_cases }}</h3>
+                    <p class="text-muted">Active Cases</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Case Status Distribution -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-pie"></i> Case Status Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Priority Distribution -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-chart-doughnut"></i> Priority Distribution</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="priorityChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upcoming Hearings and Recent Activity -->
+    <div class="row mt-4">
+        <!-- Upcoming Hearings -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-calendar-alt"></i> Upcoming Hearings</h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% for item in upcoming_hearings %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="mb-1">
+                                    <a href="{% url 'case_detail' item.case.case_id %}">
+                                        {{ item.case.case_number }}
+                                    </a>
+                                </h6>
+                                <p class="small text-muted mb-1">{{ item.case.title|truncatechars:40 }}</p>
+                                <small class="text-muted">
+                                    <i class="fas fa-calendar"></i> {{ item.hearing.date|date:"M d, Y H:i" }}<br>
+                                    <i class="fas fa-map-marker-alt"></i> {{ item.hearing.location }}
+                                </small>
+                            </div>
+                            <div class="text-end">
+                                {% if item.days_until == 0 %}
+                                    <span class="badge bg-danger">Today</span>
+                                {% elif item.days_until == 1 %}
+                                    <span class="badge bg-warning">Tomorrow</span>
+                                {% elif item.days_until <= 7 %}
+                                    <span class="badge bg-info">{{ item.days_until }} days</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ item.days_until }} days</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">No upcoming hearings scheduled</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-history"></i> Recent Activity</h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% for activity in recent_activities %}
+                    <div class="d-flex align-items-start mb-2">
+                        <div class="flex-shrink-0">
+                            <i class="fas fa-{% if activity.action == 'case_updated' %}edit{% elif activity.action == 'judgment_uploaded' %}gavel{% elif activity.action == 'hearing_scheduled' %}calendar{% else %}info{% endif %} text-muted"></i>
+                        </div>
+                        <div class="flex-grow-1 ms-2">
+                            <div class="small">{{ activity.description }}</div>
+                            <div class="text-muted small">{{ activity.timestamp|timesince }} ago</div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted text-center">No recent activity</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workload Summary -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5><i class="fas fa-tasks"></i> Workload Summary</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <div class="progress mb-2" style="height: 20px;">
+                                    {% if total_assigned > 0 %}
+                                        {% widthratio active_cases total_assigned 100 as active_percentage %}
+                                        <div class="progress-bar bg-warning" role="progressbar" 
+                                             style="width: {{ active_percentage }}%"
+                                             aria-valuenow="{{ active_cases }}" aria-valuemin="0" aria-valuemax="{{ total_assigned }}">
+                                            {{ active_cases }} Active
+                                        </div>
+                                    {% else %}
+                                        <div class="progress-bar bg-warning" role="progressbar" style="width: 0%">
+                                            0 Active
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <small class="text-muted">Case Load Progress</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <h5 class="text-primary">{{ total_assigned }}</h5>
+                                <small class="text-muted">Total Cases Assigned</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-center">
+                                <h5 class="text-success">{{ upcoming_hearings|length }}</h5>
+                                <small class="text-muted">Scheduled Hearings</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Status Distribution Chart
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+const statusChart = new Chart(statusCtx, {
+    type: 'pie',
+    data: {
+        labels: [
+            {% for status, count in status_distribution.items %}
+                '{{ status|title }}'{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {% for status, count in status_distribution.items %}
+                    {{ count }}{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            backgroundColor: [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Priority Distribution Chart
+const priorityCtx = document.getElementById('priorityChart').getContext('2d');
+const priorityChart = new Chart(priorityCtx, {
+    type: 'doughnut',
+    data: {
+        labels: [
+            {% for priority, count in priority_distribution.items %}
+                '{{ priority|title }}'{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {% for priority, count in priority_distribution.items %}
+                    {{ count }}{% if not forloop.last %},{% endif %}
+                {% endfor %}
+            ],
+            backgroundColor: [
+                '#28a745', '#ffc107', '#fd7e14', '#dc3545'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Auto refresh every 5 minutes
+setTimeout(() => {
+    location.reload();
+}, 300000);
+</script>
+
+{% endblock %}

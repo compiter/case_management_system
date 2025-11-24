@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <h2 class="mb-4"><i class="bi bi-person"></i> Litigant Dashboard</h2>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">My Cases</h5>
+                    <h2>{{ my_cases|length }}</h2>
+                    <small><i class="bi bi-folder"></i> Total</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Upcoming Hearings</h5>
+                    <h2>{{ upcoming_hearings|length }}</h2>
+                    <small><i class="bi bi-calendar-event"></i> Scheduled</small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- Upcoming Hearings -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-calendar-check"></i> Upcoming Hearings</h5>
+                </div>
+                <div class="card-body">
+                    {% for item in upcoming_hearings %}
+                    <div class="border-bottom pb-3 mb-3">
+                        <h6><a href="{% url 'case_detail' item.case.case_id %}">{{ item.case.case_id }}</a></h6>
+                        <p class="mb-1">{{ item.case.title|truncatewords:10 }}</p>
+                        <small class="text-muted">
+                            <i class="bi bi-calendar"></i> {{ item.hearing.date|date:"M d, Y - h:i A" }}<br>
+                            <i class="bi bi-geo-alt"></i> {{ item.hearing.location }}
+                        </small>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No upcoming hearings</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- My Cases -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-folder2-open"></i> My Cases</h5>
+                    <a href="{% url 'case_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for case in my_cases %}
+                        <a href="{% url 'case_detail' case.case_id %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ case.case_id }}</h6>
+                                <small class="badge bg-info">{{ case.status }}</small>
+                            </div>
+                            <p class="mb-1">{{ case.title|truncatewords:10 }}</p>
+                            <small class="text-muted">{{ case.case_type }} | Filed: {{ case.filed_date|date:"M d, Y" }}</small>
+                        </a>
+                        {% empty %}
+                        <p class="text-muted">No cases yet</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Notifications -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="bi bi-bell"></i> Recent Notifications</h5>
+                </div>
+                <div class="card-body">
+                    {% for notification in notifications %}
+                    <div class="alert alert-info alert-dismissible fade show">
+                        <strong>{{ notification.title }}</strong><br>
+                        {{ notification.message }}
+                        <small class="d-block text-muted mt-1">{{ notification.created_at|timesince }} ago</small>
+                    </div>
+                    {% empty %}
+                    <p class="text-muted">No new notifications</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

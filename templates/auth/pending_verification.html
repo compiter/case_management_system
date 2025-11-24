@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow text-center">
+                <div class="card-body p-5">
+                    <i class="bi bi-hourglass-split display-1 text-warning mb-4"></i>
+                    <h2 class="mb-3">Account Pending Verification</h2>
+                    <p class="lead text-muted mb-4">
+                        Your account is currently under review by our administrators.
+                    </p>
+                    <p>
+                        You will receive an email notification once your account has been verified.
+                        This usually takes 24-48 hours.
+                    </p>
+                    <hr class="my-4">
+                    <a href="{% url 'logout' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-box-arrow-left"></i> Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
